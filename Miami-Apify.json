@@ -1,0 +1,30 @@
+{
+  "monitorId": "mia-airport-demo",
+  "location": "Miami, FL, USA",
+  "currency": "USD",
+  "nights": 2,
+  "adults": 2,
+  "maxHotels": 4,
+  "thresholdPercent": 5,
+  "checkIns": [
+    "2027-01-22",
+    "2027-01-25",
+    "2027-01-29",
+    "2027-02-01",
+    "2027-02-05",
+    "2027-02-08",
+    "2027-02-12"
+  ],
+  "propertyTokens": [
+    "ChgIgIu419jPwePsARoLL2cvMXRkMnZweWsQAQ",
+    "ChgI2Ibv7ZC5z8DoARoLL2cvMXZreG4xc2IQAQ",
+    "ChoI1OP74ZGJ6PHNARoNL2cvMTF2eHRyODRucBAB",
+    "ChcI1OenyaXg3L5HGgsvZy8xdGc1X2ZsdhAB"
+  ],
+  "propertyLocations": [
+    "ChgIgIu419jPwePsARoLL2cvMXRkMnZweWsQAQ,25.771276999999998,-80.262816",
+    "ChgI2Ibv7ZC5z8DoARoLL2cvMXZreG4xc2IQAQ,25.7819729,-80.2786043",
+    "ChoI1OP74ZGJ6PHNARoNL2cvMTF2eHRyODRucBAB,25.7768075,-80.30746889999999",
+    "ChcI1OenyaXg3L5HGgsvZy8xdGc1X2ZsdhAB,25.7786436,-80.3100043"
+  ]
+}
