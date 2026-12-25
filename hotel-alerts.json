@@ -1,0 +1,242 @@
+{
+  "name": "Track Google Hotels price changes with Apify and send Telegram alerts",
+  "active": false,
+  "nodes": [
+    {
+      "id": "58a5107f-247c-42a9-8913-42a6ee0428da",
+      "name": "Manual check",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        120
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "e708a84d-bc6c-4458-8223-f36e5bad5296",
+      "name": "Every 6 hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        320
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "abab541d-5ac6-4dc7-b447-fc185225e4d0",
+      "name": "Choose stay",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        220
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": " // Change monitorId for each new stay. A blank arrival locks to 21 days ahead on the first accepted scan.\n const checkIn = '';\n const body = {monitorId:'prague-telegram-01', location:'Prague, Czechia', nights:2, adults:2,\n  currency:'EUR', thresholdPercent:5, maxHotels:30, basis:'totalPrice'};\n if (checkIn) body.checkIn=checkIn;\n // Optional: body.propertyTokens = ['token from a city scan']; use a fresh monitorId.\n if (body.maxHotels>30) throw new Error('Review the $0.10 run cap before raising maxHotels.');\n return [{json:body}];"
+      }
+    },
+    {
+      "id": "26ec7ad5-0ad9-457d-ad11-6cc1c19939b6",
+      "name": "Check Google Hotels",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        510,
+        220
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/V6XhHIofBk1YsbAYn/run-sync-get-dataset-items?memory=1024&timeout=240&maxTotalChargeUsd=0.10",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 310000,
+          "response": {
+            "response": {
+              "responseFormat": "json",
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "id": "eafe5ec8-aa7f-46e3-8362-9a975b25a2f3",
+      "name": "Only reliable changes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        760,
+        220
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": " const rows=$input.all().flatMap(i=>Array.isArray(i.json.body)?i.json.body:[i.json]);\n if (!rows.length || rows.some(r=>!r?.propertyToken || typeof r.reliableScan!=='boolean')) throw new Error('No valid checks. Inspect the Apify run before retrying.');\n if(rows.some(r=>!r.reliableScan)) throw new Error('Low coverage or conflicting rates. Inspect RUN_SUMMARY in Apify. No price alert sent.');\n const esc=s=>String(s).replace(/[\\x00-\\x1f\\x7f\\u202a-\\u202e\\u2066-\\u2069]/g,' ').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');\n const messages=[], seen=new Set();\n let text='';\n const flush=()=>{if(text)messages.push({json:{text}});text=''};\n for(const r of rows){\n  if(r.alert!==true || !['rise','drop'].includes(r.status)) continue;\n  if(![r.previousTotal,r.currentTotal,r.percent].every(Number.isFinite) || r.previousTotal<=0 || r.currentTotal<=0) throw new Error('Invalid price data');\n  const k=JSON.stringify([r.monitorId,r.propertyToken,r.observedAt]);\n  if(seen.has(k)) continue;\n  seen.add(k);\n  const header='<b>Google Hotels · '+esc(r.monitorId)+'</b>\\n'+esc(r.location)+' · '+esc(r.checkIn)+' → '+esc(r.checkOut)+' · '+esc(r.adults)+' adults\\n'+(r.taxesConfirmed?'Tax-inclusive stay totals':'Displayed stay totals · taxes unconfirmed')+'\\n';\n  const line='\\n'+(r.status==='drop'?'↓':'↑')+' <b>'+esc(Array.from(String(r.name)).slice(0,100).join(''))+'</b>\\n'+r.previousTotal+' → '+r.currentTotal+' '+esc(r.currency)+' ('+(r.percent>0?'+':'')+r.percent.toFixed(2)+'%)\\n';\n  if(text.length+line.length>3500)flush();\n  if(!text)text=header;\n  text+=line;\n }\n flush();\n return messages;"
+      }
+    },
+    {
+      "id": "f4d30249-c631-4b86-82ef-ee07ffe2cd35",
+      "name": "Telegram digest",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1010,
+        220
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "REPLACE_WITH_CHAT_ID",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      }
+    },
+    {
+      "id": "ef6a6317-f127-4f55-817a-60295a63125f",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -210
+      ],
+      "parameters": {
+        "width": 1260,
+        "height": 246,
+        "color": 4,
+        "content": "## How to use this workflow\nWatch one stay for hotel price changes. The first check saves a baseline. Later checks send a Telegram digest for changes of 5% or more.\n\n1. Edit the dates and location in **Choose stay**.\n2. Connect Header Auth in **Check Google Hotels** and a bot in **Telegram digest**.\n3. Test manually before activating the six-hour schedule. Stop the workflow before arrival.\n\n**Cost** · The template is free. Apify charges for checks, including unchanged prices. Each request has a $0.10 cap."
+      }
+    },
+    {
+      "id": "e0b54c4d-0e26-45e9-9107-befb3390b2aa",
+      "name": "Stay setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        470
+      ],
+      "parameters": {
+        "width": 340,
+        "height": 195,
+        "color": 5,
+        "content": "### Set the stay\nReuse the same monitor ID for repeat scans. Pick a fresh one for a different trip. A blank arrival locks to 21 days ahead on the first good scan."
+      }
+    },
+    {
+      "id": "ce0d59ca-22e9-47a3-b45d-7c2adfbdaf71",
+      "name": "Apify setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        540,
+        470
+      ],
+      "parameters": {
+        "width": 340,
+        "height": 195,
+        "color": 5,
+        "content": "### Connect Apify\nCreate a Header Auth credential named Authorization with the value Bearer followed by a space and your token. Check Runs before retrying a timeout."
+      }
+    },
+    {
+      "id": "fb553df6-3456-47ab-a62c-79dc620167e6",
+      "name": "Telegram setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        900,
+        470
+      ],
+      "parameters": {
+        "width": 340,
+        "height": 195,
+        "color": 5,
+        "content": "### Deliver the digest\nSelect your Telegram credential and replace the chat ID. No message on a quiet scan. For low coverage, inspect RUN_SUMMARY in Apify."
+      }
+    }
+  ],
+  "connections": {
+    "Manual check": {
+      "main": [
+        [
+          {
+            "node": "Choose stay",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 6 hours": {
+      "main": [
+        [
+          {
+            "node": "Choose stay",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose stay": {
+      "main": [
+        [
+          {
+            "node": "Check Google Hotels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Google Hotels": {
+      "main": [
+        [
+          {
+            "node": "Only reliable changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only reliable changes": {
+      "main": [
+        [
+          {
+            "node": "Telegram digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC"
+  },
+  "pinData": {}
+}
