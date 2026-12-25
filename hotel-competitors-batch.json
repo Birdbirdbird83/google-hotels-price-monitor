@@ -1,0 +1,423 @@
+{
+  "name": "Compare Google Hotels competitor rates across seven dates with Apify and Google Sheets",
+  "nodes": [
+    {
+      "name": "Test once",
+      "id": "b9753bf6-2f19-4068-9781-979d4eb835f2",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        220
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Daily at 01 UTC",
+      "id": "53d908e2-5d6a-4da6-8d46-1b5d9c5dd352",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        420
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 1,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Plan seven stays",
+      "id": "d4cc0b63-c98b-4e17-9bcb-b727fc610137",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\n // Use a unique lower-case prefix for each new watchlist or change in stay settings.\n const prefix='hua-hin-v1', location='Hua Hin, Thailand', currency='THB', nights=2, adults=2;\n const hotels=[\n [\n  \"Baan Suksiri Hotel Hua Hin\",\n  \"ChgIjMSj-t20lpN3GgwvZy8xaGM3N2p4X2MQAQ\"\n ],\n [\n  \"S3 Hua Hin Hotel\",\n  \"ChoIwIa426HNp7-AARoNL2cvMTFyaHJzdzJjOBAB\"\n ],\n [\n  \"Baan Nattawan Huahin\",\n  \"ChkI9e2fvfq14rHzARoML2cvMXB6cl9xNGhrEAE\"\n ],\n [\n  \"The Precious\",\n  \"ChoIp_K1jL2GoJODARoNL2cvMTFjM2s1NmRiNRAB\"\n ],\n [\n  \"Bullkoolhuahin102\",\n  \"ChkI1L3Fl8XbhcsFGg0vZy8xMWR5bjNuNTFiEAE\"\n ],\n [\n  \"The Palm Residence\",\n  \"ChoIp-qQ-7Pc8Zm7ARoNL2cvMTFjcDVocWNjNhAB\"\n ],\n [\n  \"UR The Private Hua-Hin\",\n  \"ChkI5sPI2OzZuqt9Gg0vZy8xMW4wN2hjaHRfEAE\"\n ],\n [\n  \"Veerawan @ Hua Hin Hotel\",\n  \"ChkIpMCrhMXigbfGARoML2cvMWhkX3NfXzdkEAE\"\n ],\n [\n  \"Chom View Hotel\",\n  \"ChcI9MychvuXhdkuGgsvZy8xdHFsMjcwbhAB\"\n ],\n [\n  \"Seapine Beach Golf and Resort Hua Hin\",\n  \"ChkIkYjxx7Ch9u9IGg0vZy8xMWJ5Y2dxMjRsEAE\"\n ],\n [\n  \"Baannok Kamin Seaside\",\n  \"ChkIyvzbkufVk9VNGg0vZy8xMWJ4ZjlqajdmEAE\"\n ],\n [\n  \"Fancy Carp Resort Hua Hin\",\n  \"ChkIgOWirIDW-5UyGg0vZy8xMWo0bGgzMzB4EAE\"\n ],\n [\n  \"G House Hotel Huahin\",\n  \"ChcIqav5w8LyjYxwGgsvZy8xdGRiMXFkcRAB\"\n ],\n [\n  \"Treepana Hotel Hua Hin โรงแรมตรีพนา\",\n  \"ChkIh_uUrL_Mud9VGg0vZy8xMWtxc3RyMjVjEAE\"\n ],\n [\n  \"Sea Memories White Sand Beach Hotel\",\n  \"ChcIvIbqzveGofUfGgsvZy8xdGN3ajAwehAB\"\n ],\n [\n  \"T Villas Huahin\",\n  \"ChkI7dPM-Mal9IA2Gg0vZy8xMWd4anRwNzV3EAE\"\n ],\n [\n  \"Baan Kang Mung Hua Hin Resort\",\n  \"ChgI0Oap2ou1hOSFARoLL2cvMXRkZDJxa3cQAQ\"\n ],\n [\n  \"โรงแรมริมหาดเนินชเลหัวหิน Nern Chalet Beachfront Hotel Hua Hin\",\n  \"ChcIkZa86KmS4aFzGgsvZy8xdGdtc3FzZBAB\"\n ],\n [\n  \"Elegancy Resort Hua Hin\",\n  \"ChkIk7TJ1aDb_49zGg0vZy8xMWNucGxqNjF2EAE\"\n ],\n [\n  \"NH Hua Hin\",\n  \"ChkI-vOI2-baq6w0Gg0vZy8xMW12cGpicnd6EAE\"\n ]\n];\n // Optional fixed dates in YYYY-MM-DD format. Empty uses the next seven Fridays starting at least one week ahead.\n const fixed=[];\n const now=new Date(),day=86400000,today=Date.parse(now.toISOString().slice(0,10))\n const dates=fixed.length?fixed:Array.from({length:7},(_,i)=>new Date(today+(7+(12-now.getUTCDay())%7+i*7)*day).toISOString().slice(0,10))\n const propertyTokens=hotels.map(h=>h[1])\n if(!/^[a-z0-9-]{1,35}$/.test(prefix)||hotels.length<3||hotels.length>20||new Set(propertyTokens).size!==hotels.length||propertyTokens.some(t=>!/^[A-Za-z0-9_=-]{5,500}$/.test(t)))throw Error('Use 3 to 20 distinct property tokens and a valid prefix.')\n if(dates.length!==7||new Set(dates).size!==7||dates.some(d=>!/^\\d{4}-\\d\\d-\\d\\d$/.test(d)||!Number.isFinite(Date.parse(d))||Date.parse(d)<=today||new Date(d).toISOString().slice(0,10)!==d))throw Error('Choose seven distinct future dates.')\n // Coordinates are optional. Unknown tokens fall back to area search.\n const points={\n \"ChgIjMSj-t20lpN3GgwvZy8xaGM3N2p4X2MQAQ\": [\n  12.5798032,\n  99.9492044\n ],\n \"ChoIwIa426HNp7-AARoNL2cvMTFyaHJzdzJjOBAB\": [\n  12.579847,\n  99.952765\n ],\n \"ChkI9e2fvfq14rHzARoML2cvMXB6cl9xNGhrEAE\": [\n  12.5969571,\n  99.9436642\n ],\n \"ChoIp_K1jL2GoJODARoNL2cvMTFjM2s1NmRiNRAB\": [\n  12.5598845,\n  99.9494034\n ],\n \"ChkI1L3Fl8XbhcsFGg0vZy8xMWR5bjNuNTFiEAE\": [\n  12.5430421,\n  99.9518521\n ],\n \"ChoIp-qQ-7Pc8Zm7ARoNL2cvMTFjcDVocWNjNhAB\": [\n  12.5776138,\n  99.9417651\n ],\n \"ChkI5sPI2OzZuqt9Gg0vZy8xMW4wN2hjaHRfEAE\": [\n  12.5556193,\n  99.9458473\n ],\n \"ChkIpMCrhMXigbfGARoML2cvMWhkX3NfXzdkEAE\": [\n  12.5601596,\n  99.949027\n ],\n \"ChcI9MychvuXhdkuGgsvZy8xdHFsMjcwbhAB\": [\n  12.5331212,\n  99.96835\n ],\n \"ChkIkYjxx7Ch9u9IGg0vZy8xMWJ5Y2dxMjRsEAE\": [\n  12.5033923,\n  99.9734677\n ],\n \"ChkIyvzbkufVk9VNGg0vZy8xMWJ4ZjlqajdmEAE\": [\n  12.4784866,\n  99.9736769\n ],\n \"ChkIgOWirIDW-5UyGg0vZy8xMWo0bGgzMzB4EAE\": [\n  12.5979105,\n  99.9439664\n ],\n \"ChcIqav5w8LyjYxwGgsvZy8xdGRiMXFkcRAB\": [\n  12.5750476,\n  99.9473803\n ],\n \"ChkIh_uUrL_Mud9VGg0vZy8xMWtxc3RyMjVjEAE\": [\n  12.5772887,\n  99.9412673\n ],\n \"ChcIvIbqzveGofUfGgsvZy8xdGN3ajAwehAB\": [\n  12.6143075,\n  99.9548671\n ],\n \"ChkI7dPM-Mal9IA2Gg0vZy8xMWd4anRwNzV3EAE\": [\n  12.4531239,\n  99.9808025\n ],\n \"ChgI0Oap2ou1hOSFARoLL2cvMXRkZDJxa3cQAQ\": [\n  12.5237768,\n  99.9739835\n ],\n \"ChcIkZa86KmS4aFzGgsvZy8xdGdtc3FzZBAB\": [\n  12.5197862,\n  99.9765522\n ],\n \"ChkIk7TJ1aDb_49zGg0vZy8xMWNucGxqNjF2EAE\": [\n  12.5153771,\n  99.9689192\n ],\n \"ChkI-vOI2-baq6w0Gg0vZy8xMW12cGpicnd6EAE\": [\n  12.543694,\n  99.962222\n ]\n}\n const propertyLocations=propertyTokens.filter(t=>points[t]).map(t=>[t,...points[t]].join(','))\n return [{json:{location,currency,nights,adults,propertyTokens,propertyLocations,checkIns:dates,monitorId:prefix,maxHotels:hotels.length,basis:'totalPrice',thresholdPercent:5}}]"
+      }
+    },
+    {
+      "name": "Fetch seven dates in one Apify run",
+      "id": "46efd9b9-4dfd-4a5f-b348-8fe254e3da7a",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        540,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/V6XhHIofBk1YsbAYn/run-sync-get-dataset-items?memory=1024&timeout=240&maxTotalChargeUsd=0.45",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 310000,
+          "response": {
+            "response": {
+              "responseFormat": "json",
+              "fullResponse": true,
+              "neverError": false
+            }
+          }
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "name": "Validate and compare peers",
+      "id": "e834c0dc-795c-4297-9ba2-0a88dfb0af53",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        830,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\n const input=$('Plan seven stays').first().json\n const all=$input.all().flatMap(i=>Array.isArray(i.json.body)?i.json.body:[i.json])\n if(!all.length||all.some(r=>!input.checkIns.includes(r.checkIn)))throw Error('Invalid batch. Inspect the Apify run before retrying.')\n const requests=input.checkIns.map(checkIn=>({...input,checkIn}))\n const replies=requests.map(q=>({json:{body:all.filter(r=>r.checkIn===q.checkIn)}}))\n const days=new Map(), results=[],issues=new Map()\n const median=a=>(a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2\n const fail=d=>{throw Error('Incomplete, conflicting or mismatched rates for '+d+'. Check Apify RUN_SUMMARY. No Sheets update.')}\n for(const [index,reply] of replies.entries()){\n  const rows=reply.json.body,d=rows?.[0]?.checkIn,q=requests.find(r=>r.checkIn===d)\n  if(!Array.isArray(rows)||!rows.length){\n   const missing=requests[index].checkIn\n   if(days.has(missing))fail(missing)\n   days.set(missing,[]);issues.set(missing,'REVIEW 0/'+requests[index].propertyTokens.length);continue\n  }\n  if(!q||days.has(d)||rows.length>q.propertyTokens.length||new Set(rows.map(x=>x.propertyToken)).size!==rows.length)fail(d)\n  const departure=new Date(Date.parse(d)+q.nights*86400000).toISOString().slice(0,10)\n  for(const r of rows)if(!q.propertyTokens.includes(r.propertyToken)||r.monitorId!==q.monitorId||r.checkIn!==d||r.checkOut!==departure||r.location!==q.location||r.currency!==q.currency||r.adults!==q.adults||r.basis!==q.basis||!Number.isFinite(r.currentTotal)||r.currentTotal<=0||!Number.isFinite(Date.parse(r.observedAt)))fail(d)\n  if(rows.length!==q.propertyTokens.length||rows.some(r=>r.reliableScan!==true))issues.set(d,'REVIEW '+rows.length+'/'+q.propertyTokens.length)\n  days.set(d,rows)\n }\n const times=Array.from(days.values()).filter(rs=>rs.length).map(rs=>Date.parse(rs[0].observedAt))\n if(!times.length)throw Error('No usable responses. Check Apify credentials and budget.')\n const batchDay=new Date(Math.min(...times)).toISOString().slice(0,10)\n for(const q of requests){\n  const rows=days.get(q.checkIn)\n  if(issues.has(q.checkIn)){\n   results.push({json:{key:[batchDay,q.monitorId,q.checkIn,'quality'].join('|'),observedUTC:rows[0]?.observedAt||batchDay,checkIn:q.checkIn,checkOut:'',hotel:'Check Apify RUN_SUMMARY',total:'',currency:q.currency,peerMedian:'',gapPct:'',rank:'',peerMin:'',peerMax:'',peerCount:'',adults:q.adults,taxes:'',propertyToken:'',map:'',quality:issues.get(q.checkIn)}})\n   continue\n  }\n  for(const r of rows){\n   const peers=rows.filter(v=>v.propertyToken!==r.propertyToken).map(v=>v.currentTotal).sort((a,b)=>a-b),m=median(peers)\n   results.push({json:{key:[batchDay,q.monitorId,q.checkIn,r.propertyToken].join('|'),observedUTC:new Date(r.observedAt).toISOString(),checkIn:r.checkIn,checkOut:r.checkOut,hotel:r.name,total:r.currentTotal,currency:r.currency,peerMedian:m,gapPct:Math.round((r.currentTotal/m-1)*10000)/100,rank:1+peers.filter(p=>p<r.currentTotal).length,peerMin:peers[0],peerMax:peers.at(-1),peerCount:peers.length,adults:r.adults,taxes:r.taxesConfirmed?'included':'unconfirmed',propertyToken:r.propertyToken,map:r.googleMapsUrl,quality:r.disputed?'RECHECKED / DISPUTED':r.rechecked?'RECHECKED':'OK'}})\n  }\n }\n return results\n"
+      }
+    },
+    {
+      "name": "Update daily rate history",
+      "id": "7717eb6a-10e5-4a6a-b5be-2dc6c81319f5",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1140,
+        300
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SPREADSHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Rates"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "key"
+          ],
+          "schema": [
+            {
+              "id": "key",
+              "displayName": "key",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "observedUTC",
+              "displayName": "observedUTC",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "checkIn",
+              "displayName": "checkIn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "checkOut",
+              "displayName": "checkOut",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hotel",
+              "displayName": "hotel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total",
+              "displayName": "total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "peerMedian",
+              "displayName": "peerMedian",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "gapPct",
+              "displayName": "gapPct",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rank",
+              "displayName": "rank",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "peerMin",
+              "displayName": "peerMin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "peerMax",
+              "displayName": "peerMax",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "peerCount",
+              "displayName": "peerCount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "adults",
+              "displayName": "adults",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "taxes",
+              "displayName": "taxes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "propertyToken",
+              "displayName": "propertyToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "map",
+              "displayName": "map",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "quality",
+              "displayName": "quality",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "error"
+        }
+      }
+    },
+    {
+      "name": "Start here",
+      "id": "5767956e-13f0-44e4-b5a9-884319801bae",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -100
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 250,
+        "content": "## Track hotel competitors across seven stays\nRun manually first. The sample compares 20 Hua Hin hotels for two adults and two nights. Change the hotel names and Google property tokens together in **Plan seven stays**. Use a fresh prefix after edits. Choose seven future dates or leave fixed empty for rolling Fridays. Disable before the first fixed arrival. Activate only for daily updates.",
+        "color": 4
+      }
+    },
+    {
+      "name": "Cost and access",
+      "id": "7f667b6d-be26-4220-821d-b18b8e1008b9",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        520,
+        -100
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 250,
+        "content": "## Set up Apify Header Auth\nCreate an HTTP Header Auth credential with name Authorization and value Bearer followed by a space and your Apify token. Select it on the HTTP node. The metered Google Hotels Price Monitor runs once for all dates. At 20 hotels per stay expect $0.421 per batch with a $0.45 cap at 1 GB. Retries cost extra. Avoid overlapping runs.",
+        "color": 3
+      }
+    },
+    {
+      "name": "Set up Rates",
+      "id": "4903b56c-6b2e-4350-87a3-e550b3821d7c",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        -100
+      ],
+      "parameters": {
+        "width": 520,
+        "height": 310,
+        "content": "## Connect Google Sheets\nCreate a dedicated tab named Rates. Paste the headers below in A1 and split into columns by comma. Connect Google Sheets OAuth, select the spreadsheet and match on key. Use RAW cell input. Each UTC day adds new rows. Rerunning the same day updates the same keys.\n\nkey, observedUTC, checkIn, checkOut, hotel, total, currency, peerMedian, gapPct, rank, peerMin, peerMax, peerCount, adults, taxes, propertyToken, map, quality",
+        "color": 5
+      }
+    },
+    {
+      "name": "Read results",
+      "id": "8cf968bf-d163-4ead-8786-0f6b7435aade",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        530,
+        540
+      ],
+      "parameters": {
+        "width": 820,
+        "height": 250,
+        "content": "## Read the report\nRank 1 is cheapest. A positive gapPct means the hotel costs more than the median of its peers. Taxes and room terms may differ. Incomplete dates produce a REVIEW row without ranks. Check RUN_SUMMARY before retrying. A missing quote does not mean sold out. Quality warnings and valid rates have separate keys. Compare observedUTC to identify the latest attempt. RECHECKED prices matched twice. DISPUTED prices had conflicting quotes and need verification.",
+        "color": 6
+      }
+    }
+  ],
+  "connections": {
+    "Test once": {
+      "main": [
+        [
+          {
+            "node": "Plan seven stays",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily at 01 UTC": {
+      "main": [
+        [
+          {
+            "node": "Plan seven stays",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan seven stays": {
+      "main": [
+        [
+          {
+            "node": "Fetch seven dates in one Apify run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and compare peers": {
+      "main": [
+        [
+          {
+            "node": "Update daily rate history",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch seven dates in one Apify run": {
+      "main": [
+        [
+          {
+            "node": "Validate and compare peers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC"
+  },
+  "active": false,
+  "pinData": {}
+}

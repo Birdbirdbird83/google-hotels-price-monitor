@@ -1,4 +1,35 @@
-# Google Hotels price alerts for n8n and AI agents
+# Compare hotel rates across seven dates in Google Sheets
+
+Which arrivals deserve a closer look before your next pricing meeting? For a Hua Hin hotel quoting **THB 2,500 for two nights**, the same quote would sit **9.7% above** the sample median on January 18 and **2.6% below** it on January 22. Check comparable rooms and cancellation terms before adjusting a rate.
+
+[Download the free sample CSV](./hua-hin-rates.csv) · [Get the n8n workflow](./hotel-competitors-batch.json) · [Run a live check on Apify](https://apify.com/fancyboeing/google-hotels-price-monitor)
+
+## Hua Hin rate snapshot for hotel managers
+
+Observed December 25, 2026 UTC. The same 20 hotels, two adults, two nights, THB per stay. The sample covers selected hotels with quotes on all seven dates. It does not measure occupancy or the whole market.
+
+| Arrival in 2027 | Lowest | Median | Highest |
+|---|---:|---:|---:|
+| 2027-01-11 | 1,487 | 2,442.0 | 4,715 |
+| 2027-01-15 | 1,487 | 2,411.5 | 5,931 |
+| 2027-01-18 | 1,466 | 2,279.5 | 4,716 |
+| 2027-01-22 | 1,466 | 2,565.5 | 5,042 |
+| 2027-01-29 | 1,466 | 2,565.5 | 7,571 |
+| 2027-02-05 | 1,466 | 2,565.5 | 7,862 |
+| 2027-02-12 | 1,355 | 2,559.5 | 6,294 |
+
+## Check your own competitors
+
+1. Choose nearby hotels that guests would consider instead of your property. Get their property tokens from the Apify results. For serviced apartments, check that your chosen properties appear on Google Hotels.
+2. Import [the comparison workflow](./hotel-competitors-batch.json) into n8n. In **Plan seven stays**, edit the hotel names and tokens together, change the prefix and choose dates. The example checks the next seven Fridays.
+3. Create a Google Sheet with a **Rates** tab and [these headers](./Rates.csv). Connect Google Sheets and select the document. Match on key. Store the Apify token in n8n Header Auth as Authorization with a Bearer prefix.
+4. Run manually first. Each hotel is compared with the other hotels on the same date. Positive gapPct means above the peer median. REVIEW marks an incomplete date. Missing quotes do not prove that a hotel is sold out.
+
+I maintain the paid [Apify Actor](https://apify.com/fancyboeing/google-hotels-price-monitor/pricing). The sample and workflow are free. A full 140-result run at 1 GB costs about $0.421 at the listed example rates. Each retry is a separate run. Scheduling is off by default.
+
+For AI assistants, use the [Agent Skill](./SKILL.md). For Telegram alerts, see below.
+
+## Google Hotels price alerts for n8n and AI agents
 
 Monitor one trip or a group of competing hotels. The first successful scan saves prices. Later checks compare the same stay and send a Telegram digest only when a reliable price change crosses your threshold.
 
@@ -42,4 +73,4 @@ Copy propertyToken values from a city scan into body.propertyTokens in **Choose 
 
 If overlap falls below 80% or the scan contains conflicts or failed tiles, the workflow stops without sending a price alert. Inspect RUN_SUMMARY in Apify. A missing hotel does not establish a sellout. If delivery fails, recover the original ALERTS record before triggering another paid scan.
 
-The Actor was tested in Apify Cloud. Formatting and filtering were tested with saved scan data. Live Telegram delivery depends on your credentials and has not been tested by the author.
+The Actor was tested in Apify Cloud. Formatting and filtering were tested with saved scan data. Live Telegram delivery depends on your credentials and has not been tested by the author.
